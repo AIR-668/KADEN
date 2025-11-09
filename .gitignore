@@ -165,3 +165,13 @@ cython_debug/
 outputs/
 submission/
 checkpoints/
+
+# --- apptainer artifacts ---
+apptainer/images/
+apptainer/cache/
+apptainer/logs/
+apptainer/bash/
+*.sif
+# python caches
+__pycache__/
+*.pyc
