@@ -1,5 +1,5 @@
 # Wheels-first to avoid source builds
-matplotlib==3.8.4
+# matplotlib==3.8.4
 opencv-python-headless>=4.8
 yacs>=0.1.8
 pyyaml>=6.0
@@ -7,3 +7,6 @@ timm>=0.9
 einops>=0.6
 scipy>=1.11,<1.14
 # 若上游 requirements 强 pin 更低版本，请在其处放宽到 >= 对应版本
+
+# pin for legacy libs
+numpy<2
