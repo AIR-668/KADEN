@@ -1,0 +1,71 @@
+Bootstrap: docker
+From: pytorch/pytorch:2.3.1-cuda12.1-cudnn8-runtime
+
+%labels
+    Author "AIR-668 / PEAAII"
+    Description "Apptainer image for DeMo reproduction on Beacon (hardened)"
+    Maintainer "chengjie.zheng001"
+    Toolchain "PyTorch 2.x + CUDA 12.1 (runtime)"
+
+%environment
+    # 首选使用挂载目录中的可写 venv
+    if [ -d /workspace/.venv ]; then
+        export VIRTUAL_ENV=/workspace/.venv
+    else
+        export VIRTUAL_ENV=/opt/venvs/demo
+    fi
+    export PATH="$VIRTUAL_ENV/bin:$PATH"
+    export PYTHONUNBUFFERED=1
+    export PIP_DISABLE_PIP_VERSION_CHECK=1
+    export FORCE_CUDA=1
+    export MPLBACKEND=Agg
+    # 使用系统 freetype，避免本地打包
+    export MPLLOCALFREETYPE=0
+
+%post
+    set -e
+    apt-get update
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        git git-lfs ca-certificates curl wget \
+        build-essential pkg-config cmake ninja-build \
+        # 图形/编解码/渲染
+        ffmpeg libsm6 libxext6 libxrender1 libgl1 libglib2.0-0 \
+        libjpeg-dev libpng-dev libtiff5 zlib1g-dev \
+        # 关键：matplotlib 源码构建依赖
+        libfreetype6-dev libqhull-dev \
+        vim nano
+    rm -rf /var/lib/apt/lists/*
+
+    # 基础 venv（镜像内只读，用作兜底）
+    python -m venv /opt/venvs/demo
+    . /opt/venvs/demo/bin/activate
+    python -m pip install -U pip setuptools wheel
+    # 常见科学计算/训练工具（稳定版本）
+    python -m pip install -U \
+        ninja cmake packaging tqdm pyyaml \
+        scipy==1.13.* \
+        matplotlib==3.8.4 \
+        opencv-python \
+        einops timm
+
+    # 便捷激活脚本：优先启用可写 /workspace/.venv
+    cat >/usr/local/bin/demo-venv-activate <<'EOS'
+#!/usr/bin/env bash
+set -e
+if [ -d /workspace/.venv ]; then
+  python3 -m venv /workspace/.venv >/dev/null 2>&1 || true
+  source /workspace/.venv/bin/activate
+  echo "[demo-venv] activated writable venv: /workspace/.venv"
+else
+  source /opt/venvs/demo/bin/activate
+  echo "[demo-venv] activated read-only venv: /opt/venvs/demo"
+fi
+python -V
+pip -V
+EOS
+    chmod +x /usr/local/bin/demo-venv-activate
+
+%runscript
+    # 默认执行：激活 venv 并传递参数
+    /usr/local/bin/demo-venv-activate
+    exec "$@"
