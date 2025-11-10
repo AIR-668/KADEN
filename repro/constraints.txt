@@ -1,0 +1,3 @@
+# Pin wheels known to have prebuilt manylinux for Python 3.10
+matplotlib==3.8.4      # 有官方 manylinux wheels，避免编译 FreeType/Qhull
+# 若上游 requirements 强 pin 过低版本，将被该约束“上锁”为 3.8.4
